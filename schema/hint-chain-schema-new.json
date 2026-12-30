@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hint chain configuration",
+  "type": "object",
+  "$defs": {
+    "common_options": {
+      "description": "Common options for a hint chain/subgraph/graph",
+      "type": "object",
+      "properties": {
+        "highlight_slots": {
+          "description": "List of slot names to highlight",
+          "type": "array",
+          "items": {
+            "description": "Slot name",
+            "type": "string"
+          }
+        },
+        "show_entrances": {
+          "description": "Show entrance info in the hint graph. Warning: Setting this to true can add a lot of bloat to the hint graph",
+          "type": "boolean",
+          "default": false
+        },
+        "show_found_hints": {
+          "description": "Show found hints. Warning: Setting this to true can add a lot of bloat to the hint graph",
+          "type": "boolean",
+          "default": false
+        },
+        "show_goaled_slots": {
+          "description": "Show goaled slots. Defaults to false",
+          "type": "boolean",
+          "default": false
+        },
+        "merge_hints": {
+          "description": "Merge hints between the same slots into a single edge. Warning: Setting this false can add a lot of bloat to the hint graph",
+          "type": "boolean",
+          "default": true
+        }
+      }
+    }
+  },
+  "patternProperties": {
+    "^.*$": {
+      "description": "Hint chain configuration\nEach top level section defines multiple hint chains that will be put onto the same graph. The name of each top level section will be used as the output filename. Output filename will be `<data_folder>/<name>.<ext>`",
+      "type": "object",
+      "properties": {
+        "hint_chains": {
+          "description": "List of hint chain definitions",
+          "type": "array",
+          "items": {
+            "properties": {
+              "hint_chain_slots": {
+                "description": "List of slots for this hint chain",
+                "type": "array",
+                "items": {
+                  "description": "Slot name",
+                  "type": "string"
+                }
+              },
+              "direction": {
+                "description": "Direction of the `hint_chain` from top to bottom. Valid values are `finder` and `receiver`\n`finder` - The 1st slot is finding a hint for the 2nd slot, 2nd slot is finding a hint for the 3rd slot, etc\n`receiver` - The 1st slot is receiving a hint from the 2nd slot, 2nd slot is receiving a hint from the 3rd slot, etc",
+                "enum": [
+                  "finder",
+                  "receiver"
+                ]
+              },
+              "search_last_slot": {
+                "description": "Show all hints connected to the last slot in `hint_chain` using the specified `direction`. This is useful when searching out a hint chain",
+                "type": "boolean"
+              },
+              "common_options": {
+                "$ref": "#/$defs/common_options"
+              }
+            }
+          },
+          "required": ["hint_chain_slots", "direction", "search_last_slot"]
+        },
+        "hint_subgraphs": {
+          "description": "List of hint subgraph definitions",
+          "type": "array",
+          "items": {
+            "properties": {
+              "hint_subgraph_slot": {
+                "description": "List of slots for this hint chain",
+                "type": "string"
+              },
+              "finder_depth": {
+                "description": "Sets how deep in the hint subgraph to display for slots that depend on hint_subgraph_slot",
+                "type": "integer",
+                "default": 1
+              },
+              "receiver_depth": {
+                "description": "Sets how deep in the hint subgraph to display for slots that hint_subgraph_slot depends on",
+                "type": "integer",
+                "default": 1
+              },
+              "common_options": {
+                "$ref": "#/$defs/common_options"
+              }
+            }
+          },
+          "required": ["hint_subgraph_slot", "finder_depth", "receiver_depth"]
+        },
+        "hint_graph": {
+          "description": "Displays all hints in the room",
+          "type": "object",
+          "properties": {
+            "common_options": {
+              "$ref": "#/$defs/common_options"
+            }
+          }
+        }
+      },
+      "oneOf": [
+        { "required": ["hint_chains"] },
+        { "required": ["hint_subgraphs"] },
+        { "required": ["hint_graph"] }
+      ]
+    }
+  }
+}
