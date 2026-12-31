@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=../schema/hint-chain-schema-new.json
+# yaml-language-server: $schema=../schema/hint-graph-schema.json
 
 # Hint chain configuration
 #

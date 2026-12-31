@@ -12,7 +12,7 @@ from pathlib import Path
 from PIL import Image
 import pygraphviz
 import time
-from typing import NamedTuple
+from typing import Any, NamedTuple
 import warnings
 import yaml
 
@@ -118,17 +118,35 @@ class HintMode(enum.IntEnum):
     HINT_CHAIN_MODE = 2     # Show a smaller set of a subgraph with only certain directions displayed
 
 
-class HintChainConfig(NamedTuple):
+class CommonHintGraphOptions(NamedTuple):
+    highlight_slots: list[str] = []
+    show_entrances: bool = False
+    show_found_hints: bool = False
+    show_goaled_slots: bool = False
+    merge_hints: bool = True
+
+
+class HintGraphConfig(NamedTuple):
     class Direction(enum.StrEnum):
         FINDER = "finder"      # Same as child direction
         RECEIVER = "receiver"  # Same as parent direction
 
-    class SingleChain(NamedTuple):
+    class HintChainOptions(NamedTuple):
         hint_chain_slots: list[str]
-        direction: HintChainConfig.Direction
+        direction: HintGraphConfig.Direction
         search_last_slot: bool
+        common_options: CommonHintGraphOptions = CommonHintGraphOptions()
 
-    hint_chain: dict[str, list[SingleChain]]
+    class HintSubgraphOptions(NamedTuple):
+        hint_subgraph_slot: str
+        finder_depth: int
+        receiver_depth: int
+        common_options: CommonHintGraphOptions = CommonHintGraphOptions()
+
+    class HintGraphOptions(NamedTuple):
+        common_options: CommonHintGraphOptions = CommonHintGraphOptions()
+
+    hint_graph_options: dict[str, dict[str, list[HintChainOptions] | list[HintSubgraphOptions] | HintGraphOptions]]
 
 
 def _validate_yaml(yaml_file: str, schema_file: str):
@@ -350,6 +368,12 @@ class HintGrapher():
             type=Path,
             metavar="FOLDER",
             help="(Required) Folder containing room data retrieved by get_room_data.py")
+        parser.add_argument(
+            "-hgc", "--hint-graph-config",
+            required=True,
+            type=Path,
+            metavar="FILE",
+            help="(Required) Hint graph config file. See `examples/hint-graph-config.yaml` for details")
 
         parser.add_argument(
             "-d", "--debug",
@@ -361,76 +385,71 @@ class HintGrapher():
             default=False,
             action="store_true",
             help="Print more information")
-        parser.add_argument(
-            "--show-entrances",
-            default=False,
-            action="store_true",
-            help="Show entrance info in the hint graph. Warning: This can add a lot of bloat to the hint graph")
-        parser.add_argument(
-            "--show-found-hints",
-            default=False,
-            action="store_true",
-            help="Show found hints. Warning: This can add a lot of bloat to the hint graph")
-        parser.add_argument(
-            "--show-goaled-slots",
-            default=False,
-            action="store_true",
-            help="Show goaled slots")
-        parser.add_argument(
-            "--no-merge-hints",
-            default=False,
-            action="store_true",
-            help="Do not merge hints into a single edge. Default is to merge hints into a single edge")
+        # parser.add_argument(
+        #     "--show-entrances",
+        #     default=False,
+        #     action="store_true",
+        #     help="Show entrance info in the hint graph. Warning: This can add a lot of bloat to the hint graph")
+        # parser.add_argument(
+        #     "--show-found-hints",
+        #     default=False,
+        #     action="store_true",
+        #     help="Show found hints. Warning: This can add a lot of bloat to the hint graph")
+        # parser.add_argument(
+        #     "--show-goaled-slots",
+        #     default=False,
+        #     action="store_true",
+        #     help="Show goaled slots")
+        # parser.add_argument(
+        #     "--no-merge-hints",
+        #     default=False,
+        #     action="store_true",
+        #     help="Do not merge hints into a single edge. Default is to merge hints into a single edge")
 
-        # TODO - Rename parents/children to finder/receiver?
-        # Formal term is predecessor/successor
-        hint_subgraph_group = parser.add_argument_group(
-            "Hint subgraph options. Shows all hints between all players in the subgraph (optional)")
-        hint_subgraph_group.add_argument(
-            "--hint-subgraph-slot",
-            metavar="SLOT",
-            help="Slot name of the slot the hint subgraph will be centered around. "
-            "Requires one of the --[child-|parent-]depth options")
-        hint_subgraph_group.add_argument(
-            "--depth",
-            metavar="DEPTH",
-            type=int,
-            help="Sets how deep in the hint subgraph to display in both directions. "
-            "Requires the --hint-subgraph-slot option")
-        hint_subgraph_group.add_argument(
-            "--child-depth",
-            metavar="DEPTH",
-            type=int,
-            help="Sets how deep in the hint subgraph to display for slots that depend on you. "
-            "Requires the --hint-subgraph-slot option. Overrides --depth option")
-        hint_subgraph_group.add_argument(
-            "--parent-depth",
-            metavar="DEPTH",
-            type=int,
-            help="Sets how deep in the hint subgraph to display for slots that you depend on. "
-            "Requires the --hint-subgraph-slot option. Overrides --depth option")
-        hint_subgraph_group.add_argument(
-            "-hs", "--highlight-slots",
-            nargs="*",
-            metavar="SLOT",
-            help="(Optional) List of slot names to highlight in the hint (sub)graph")
-        # TODO - Provide an option for the hint subgraph to show in edges, out edges or both?
+        # # TODO - Rename parents/children to finder/receiver?
+        # # Formal term is predecessor/successor
+        # hint_subgraph_group = parser.add_argument_group(
+        #     "Hint subgraph options. Shows all hints between all players in the subgraph (optional)")
+        # hint_subgraph_group.add_argument(
+        #     "--hint-subgraph-slot",
+        #     metavar="SLOT",
+        #     help="Slot name of the slot the hint subgraph will be centered around. "
+        #     "Requires one of the --[child-|parent-]depth options")
+        # hint_subgraph_group.add_argument(
+        #     "--depth",
+        #     metavar="DEPTH",
+        #     type=int,
+        #     help="Sets how deep in the hint subgraph to display in both directions. "
+        #     "Requires the --hint-subgraph-slot option")
+        # hint_subgraph_group.add_argument(
+        #     "--child-depth",
+        #     metavar="DEPTH",
+        #     type=int,
+        #     help="Sets how deep in the hint subgraph to display for slots that depend on you. "
+        #     "Requires the --hint-subgraph-slot option. Overrides --depth option")
+        # hint_subgraph_group.add_argument(
+        #     "--parent-depth",
+        #     metavar="DEPTH",
+        #     type=int,
+        #     help="Sets how deep in the hint subgraph to display for slots that you depend on. "
+        #     "Requires the --hint-subgraph-slot option. Overrides --depth option")
+        # hint_subgraph_group.add_argument(
+        #     "-hs", "--highlight-slots",
+        #     nargs="*",
+        #     metavar="SLOT",
+        #     help="(Optional) List of slot names to highlight in the hint (sub)graph")
+        # # TODO - Provide an option for the hint subgraph to show in edges, out edges or both?
 
-        hint_chain_group = parser.add_argument_group(
-            "Hint chain options. Shows hints in a single direction for all selected players (optional)")
-        hint_chain_group.add_argument(
-            "-hcc", "--hint-chain-config",
-            type=Path,
-            metavar="FILE",
-            help="Hint chain config file. See `examples/hint-chain-config.yaml` for details")
+        # hint_chain_group = parser.add_argument_group(
+        #     "Hint chain options. Shows hints in a single direction for all selected players (optional)")
 
         output_group = parser.add_argument_group("File output options (optional)")
-        output_group.add_argument(
-            "-o", "--output-filename",
-            metavar="FILE",
-            help="Partial output filename for the graph. Only valid for non-hint chain graphs. "
-            "Data fetch date and extension are appended. "
-            "Example: <output-filename>_<fetch-date>.svg")
+        # output_group.add_argument(
+        #     "-o", "--output-filename",
+        #     metavar="FILE",
+        #     help="Partial output filename for the graph. Only valid for non-hint chain graphs. "
+        #     "Data fetch date and extension are appended. "
+        #     "Example: <output-filename>_<fetch-date>.svg")
         output_group.add_argument(
             "--output-format",
             default="svg",
@@ -458,72 +477,74 @@ class HintGrapher():
             print("Just after argument parsing")
             print("\tGeneral options:")
             print(f"\t\tdata-folder={args.data_folder}")
-            print(f"\t\tshow-entrances={args.show_entrances}")
-            print(f"\t\tshow-found-hints={args.show_found_hints}")
-            print(f"\t\tshow-goaled-slots={args.show_goaled_slots}")
-            print(f"\t\tno-merge-hints={args.no_merge_hints}")
-            print("\tHint subgraph options:")
-            print(f"\t\thint-subgraph-slot={args.hint_subgraph_slot}")
-            print(f"\t\tdepth={args.depth}")
-            print(f"\t\tchild-depth={args.child_depth}")
-            print(f"\t\tparent-depth={args.parent_depth}")
-            print(f"\t\thighlight-slots={args.highlight_slots}")
-            print("\tHint chain options:")
-            print(f"\t\thint-chain-config={args.hint_chain_config}")
+            # print(f"\t\tshow-entrances={args.show_entrances}")
+            # print(f"\t\tshow-found-hints={args.show_found_hints}")
+            # print(f"\t\tshow-goaled-slots={args.show_goaled_slots}")
+            # print(f"\t\tno-merge-hints={args.no_merge_hints}")
+            # print("\tHint subgraph options:")
+            # print(f"\t\thint-subgraph-slot={args.hint_subgraph_slot}")
+            # print(f"\t\tdepth={args.depth}")
+            # print(f"\t\tchild-depth={args.child_depth}")
+            # print(f"\t\tparent-depth={args.parent_depth}")
+            # print(f"\t\thighlight-slots={args.highlight_slots}")
+            # print("\tHint chain options:")
+            print(f"\t\thint-graph-config={args.hint_graph_config}")
             print("\tOutput options:")
-            print(f"\t\toutput-filename={args.output_filename}")
+            # print(f"\t\toutput-filename={args.output_filename}")
             print(f"\t\toutput-format={args.output_format}")
             print(f"\t\toutput-engine={args.output_engine}")
+            print(f"\t\tgraph-rankdir={args.graph_rankdir}")
             print("")
 
-        show_entrances: bool = args.show_entrances
-        show_found_hints: bool = args.show_found_hints
-        show_goaled_slots: bool = args.show_goaled_slots
-        merge_hints: bool = not args.no_merge_hints
+        # show_entrances: bool = args.show_entrances
+        # show_found_hints: bool = args.show_found_hints
+        # show_goaled_slots: bool = args.show_goaled_slots
+        # merge_hints: bool = not args.no_merge_hints
         output_format = args.output_format
         output_engine = args.output_engine
+        graph_rankdir = args.graph_rankdir
 
         if not args.data_folder.exists():
             parser.error(f"Data folder={args.data_folder} does not exist")
         if not Path(args.data_folder).is_dir():
             parser.error(f"Data folder={args.data_folder} is not a directory")
 
-        show_parent_nodes: bool = False
-        show_child_nodes: bool = False
-        parent_depth: int = 2147483647
-        child_depth: int = 2147483647
+        # show_parent_nodes: bool = False
+        # show_child_nodes: bool = False
+        # parent_depth: int = 2147483647
+        # child_depth: int = 2147483647
 
-        if args.depth:
-            show_parent_nodes = True
-            parent_depth = args.depth
-            show_child_nodes = True
-            child_depth = args.depth
-        if args.parent_depth:
-            show_parent_nodes = True
-            parent_depth = args.parent_depth
-        if args.child_depth:
-            show_child_nodes = True
-            child_depth = args.child_depth
+        # if args.depth:
+        #     show_parent_nodes = True
+        #     parent_depth = args.depth
+        #     show_child_nodes = True
+        #     child_depth = args.depth
+        # if args.parent_depth:
+        #     show_parent_nodes = True
+        #     parent_depth = args.parent_depth
+        # if args.child_depth:
+        #     show_child_nodes = True
+        #     child_depth = args.child_depth
 
-        depth_option_provided: bool = args.depth is not None or args.parent_depth is not None or args.child_depth is not None
-        hint_subgraph_slot_provided: bool = args.hint_subgraph_slot is not None
-        hint_subgraph_enabled: bool = depth_option_provided and hint_subgraph_slot_provided
-        if depth_option_provided and not hint_subgraph_slot_provided:
-            parser.error("The --hint-subgraph-slot argument is required when using --depth|--child-depth|--parent-depth")
-        if hint_subgraph_slot_provided and not depth_option_provided:
-            parser.error("At least one of the --depth|--child-depth|--parent-depth arguments are required "
-                         "when using --hint-subgraph-slot")
+        # depth_option_provided: bool = args.depth is not None or args.parent_depth is not None or args.child_depth is not None
+        # hint_subgraph_slot_provided: bool = args.hint_subgraph_slot is not None
+        # hint_subgraph_enabled: bool = depth_option_provided and hint_subgraph_slot_provided
+        # if depth_option_provided and not hint_subgraph_slot_provided:
+        #     parser.error("The --hint-subgraph-slot argument is required when using --depth|--child-depth|--parent-depth")
+        # if hint_subgraph_slot_provided and not depth_option_provided:
+        #     parser.error("At least one of the --depth|--child-depth|--parent-depth arguments are required "
+        #                  "when using --hint-subgraph-slot")
 
-        hint_chain_enabled: bool = args.hint_chain_config
-        if hint_chain_enabled and hint_subgraph_enabled:
-            parser.error("hint chain options and hint subgraph options were both enabled but only one can be enabled at a time. "
-                         "Only provide options for one or the other or none at all")
+        # hint_chain_enabled: bool = args.hint_chain_config
+        # if hint_chain_enabled and hint_subgraph_enabled:
+        #     parser.error("hint chain options and hint subgraph options were both enabled but only one can be enabled at a time. "
+        #                  "Only provide options for one or the other or none at all")
 
-        hint_mode: HintMode = HintMode.HINT_GRAPH_MODE
-        if hint_subgraph_enabled:
-            hint_mode = HintMode.HINT_SUBGRAPH_MODE
-        elif hint_chain_enabled:
-            hint_mode = HintMode.HINT_CHAIN_MODE
+        # hint_mode: HintMode = HintMode.HINT_GRAPH_MODE
+        # if hint_subgraph_enabled:
+        #     hint_mode = HintMode.HINT_SUBGRAPH_MODE
+        # elif hint_chain_enabled:
+        #     hint_mode = HintMode.HINT_CHAIN_MODE
 
         # TODO - Make loading data from disk only load the required files instead of all of them
         # Load required data from cached API data
@@ -542,75 +563,99 @@ class HintGrapher():
             print(f"Loading room data took {execution_time:.6f} seconds to run")
 
         # Validate slot id if it was provided
-        hint_subgraph_slot_id: int = -1
+        # hint_subgraph_slot_id: int = -1
 
         # Validate slot name if it was provided
-        hint_subgraph_slot_name: str | None = args.hint_subgraph_slot
-        if hint_subgraph_slot_name:
-            hint_subgraph_slot_id = get_slot_ids_from_names([hint_subgraph_slot_name], slot_mapping)[0]
+        # hint_subgraph_slot_name: str | None = args.hint_subgraph_slot
+        # if hint_subgraph_slot_name:
+        #     hint_subgraph_slot_id = get_slot_ids_from_names([hint_subgraph_slot_name], slot_mapping)[0]
 
         # Validate slot names to highlight exist
-        highlight_slots: list[str] = args.highlight_slots
-        slot_ids_to_highlight: list[int] = get_slot_ids_from_names(highlight_slots, slot_mapping)
+        # highlight_slots: list[str] = args.highlight_slots
+        # slot_ids_to_highlight: list[int] = get_slot_ids_from_names(highlight_slots, slot_mapping)
 
         # Create output filename
         fetch_time: str = data_last_fetched["data_last_fetched"].strftime("%Y%m%d_%H%M%S")
-        output_filename: str = fetch_time
-        if args.output_filename is not None:
-            output_filename = get_file_safe_name(f"{output_filename}_{args.output_filename}")
+        # output_filename: str = fetch_time
+        # if args.output_filename is not None:
+        #     output_filename = get_file_safe_name(f"{output_filename}_{args.output_filename}")
 
         if debug:
             print("Just after argument validation")
             print(f"\tdata_folder={data_folder}")
-            print(f"\thighlight_slots={highlight_slots}")
-            print(f"\tshow_entrances={show_entrances}")
-            print(f"\tshow_found_hints={show_found_hints}")
-            print(f"\tshow_goaled_slots={show_goaled_slots}")
-            print(f"\thint_subgraph_slot={hint_subgraph_slot_name}")
-            print(f"\tshow_parent_nodes={show_parent_nodes}")
-            print(f"\tparent_depth={parent_depth}")
-            print(f"\tshow_child_nodes={show_child_nodes}")
-            print(f"\tchild_depth={child_depth}")
-            print(f"\toutput_filename={output_filename}")
+            # print(f"\thighlight_slots={highlight_slots}")
+            # print(f"\tshow_entrances={show_entrances}")
+            # print(f"\tshow_found_hints={show_found_hints}")
+            # print(f"\tshow_goaled_slots={show_goaled_slots}")
+            # print(f"\thint_subgraph_slot={hint_subgraph_slot_name}")
+            # print(f"\tshow_parent_nodes={show_parent_nodes}")
+            # print(f"\tparent_depth={parent_depth}")
+            # print(f"\tshow_child_nodes={show_child_nodes}")
+            # print(f"\tchild_depth={child_depth}")
+            # print(f"\toutput_filename={output_filename}")
             print(f"\toutput_format={output_format}")
             print(f"\toutput_engine={output_engine}")
+            print(f"\t\tgraph-rankdir={graph_rankdir}")
             print("")
 
-            Path(f"{data_folder}/make-hint-graph-debug").mkdir(parents=True, exist_ok=True)
+            Path(f"{data_folder}/create-hint-graph-debug").mkdir(parents=True, exist_ok=True)
 
     # def create_hint_graph(self):
         # self._parse_arguments()
 
         # Validation done. Tell the user what type of hint graph will be created
-        action_string: str = ""
-        if hint_mode == HintMode.HINT_GRAPH_MODE or hint_mode == HintMode.HINT_SUBGRAPH_MODE:
-            action_string += "Creating progression hint"
-            if depth_option_provided:
-                action_string += f" subgraph for slot {slot_mapping[hint_subgraph_slot_id-1].name} showing"
-                if show_parent_nodes and show_child_nodes:
-                    action_string += f" parent nodes at depth {parent_depth} and child nodes at depth {child_depth}"
-                elif show_parent_nodes:
-                    action_string += f" parent nodes at depth {parent_depth}"
-                elif show_child_nodes:
-                    action_string += f" child nodes at depth {child_depth}"
-            else:
-                action_string += " graph for the entire multiworld"
-            if highlight_slots:
-                action_string += f"\n- And highlighting the following slots: {highlight_slots}"
-        elif hint_mode == HintMode.HINT_CHAIN_MODE:
-            action_string += f"Creating hint chain(s) from {args.hint_chain_config}"
-        action_string += f" using layout engine {output_engine} and file format {output_format}"
+        # action_string: str = ""
+        # if hint_mode == HintMode.HINT_GRAPH_MODE or hint_mode == HintMode.HINT_SUBGRAPH_MODE:
+        #     action_string += "Creating progression hint"
+        #     if depth_option_provided:
+        #         action_string += f" subgraph for slot {slot_mapping[hint_subgraph_slot_id-1].name} showing"
+        #         if show_parent_nodes and show_child_nodes:
+        #             action_string += f" parent nodes at depth {parent_depth} and child nodes at depth {child_depth}"
+        #         elif show_parent_nodes:
+        #             action_string += f" parent nodes at depth {parent_depth}"
+        #         elif show_child_nodes:
+        #             action_string += f" child nodes at depth {child_depth}"
+        #     else:
+        #         action_string += " graph for the entire multiworld"
+        #     if highlight_slots:
+        #         action_string += f"\n- And highlighting the following slots: {highlight_slots}"
+        # elif hint_mode == HintMode.HINT_CHAIN_MODE:
+        #     action_string += f"Creating hint chain(s) from {args.hint_chain_config}"
+        # action_string += f" using layout engine {output_engine} and file format {output_format}"
 
-        if show_entrances:
-            action_string += "\n- And showing entrance information"
+        # if show_entrances:
+        #     action_string += "\n- And showing entrance information"
 
-        if show_found_hints:
-            action_string += "\n- And showing found hints"
+        # if show_found_hints:
+        #     action_string += "\n- And showing found hints"
 
-        if show_goaled_slots:
-            action_string += "\n- And showing goaled slots"
+        # if show_goaled_slots:
+        #     action_string += "\n- And showing goaled slots"
 
-        print(action_string)
+        # print(action_string)
+
+        # Load and validate the hint graph config file
+        with open(args.hint_graph_config, "r") as f:
+            hint_chain_data: dict[str, dict] = yaml.safe_load(f)
+        _validate_yaml(args.hint_graph_config, f"{script_dir}/schema/hint-graph-schema.json")
+        # hint_chain_config: HintGraphConfig = HintGraphConfig({
+        #     hint_chain_name: [HintGraphConfig.HintChainOptions(**datum) for datum in hint_chain_list]
+        #     for hint_chain_name, hint_chain_list in hint_chain_data.items()
+        # })
+        hint_graph_config: HintGraphConfig = HintGraphConfig({})
+        for hint_graph_name, hint_config in hint_chain_data.items():
+            for hint_type, hint_options in hint_config.items():
+                hint_graph_config.hint_graph_options.setdefault(hint_graph_name, {})
+                if hint_type == "hint_chains":
+                    hint_graph_config.hint_graph_options[hint_graph_name][hint_type] = [HintGraphConfig.HintChainOptions(*hint_chain) for hint_chain in hint_options]
+                elif hint_type == "hint_subgraphs":
+                    hint_graph_config.hint_graph_options[hint_graph_name][hint_type] = [HintGraphConfig.HintSubgraphOptions(**hint_subgraph) for hint_subgraph in hint_options]
+                elif hint_type == "hint_graph":
+                    hint_graph_config.hint_graph_options[hint_graph_name][hint_type] = HintGraphConfig.HintGraphOptions(**hint_options)
+        if debug:
+            print(hint_graph_config)
+            with open(f"{data_folder}/create-hint-graph-debug/hint-graph-config.json", "wb") as f:
+                f.write(orjson.dumps(hint_graph_config.hint_graph_options, option=orjson.OPT_INDENT_2, default=orjson_default))
 
         # Process the hints or load it from disk
         hints: list[HintProcessed] | None = None
@@ -653,9 +698,9 @@ class HintGrapher():
         if verbose:
             print(f"Filtering hints took {execution_time:.6f} seconds to run")
 
-        if hint_mode is HintMode.HINT_GRAPH_MODE or hint_mode is HintMode.HINT_SUBGRAPH_MODE:
+        # if hint_mode is HintMode.HINT_GRAPH_MODE or hint_mode is HintMode.HINT_SUBGRAPH_MODE:
             # Create the graph
-            dot = pygraphviz.AGraph(directed=True, rankdir=args.graph_rankdir, strict=False)
+            dot = pygraphviz.AGraph(directed=True, rankdir=graph_rankdir, strict=False)
 
             # Highlight nodes if they are called out even if they won't connect to the graph with current settings
             if slot_ids_to_highlight:
@@ -735,20 +780,20 @@ class HintGrapher():
             print()
 
         # Hint chains!
-        elif hint_mode is HintMode.HINT_CHAIN_MODE:
-            print()
+        # elif hint_mode is HintMode.HINT_CHAIN_MODE:
+            # print()
 
-            with open(args.hint_chain_config, "r") as f:
-                hint_chain_data: dict[str, list] = yaml.safe_load(f)
+            # with open(args.hint_chain_config, "r") as f:
+            #     hint_chain_data: dict[str, list] = yaml.safe_load(f)
 
-            _validate_yaml(args.hint_chain_config, f"{script_dir}/schema/hint-chain-schema.json")
-            hint_chain_config: HintChainConfig = HintChainConfig({
-                hint_chain_name: [HintChainConfig.SingleChain(**datum) for datum in hint_chain_list]
-                for hint_chain_name, hint_chain_list in hint_chain_data.items()
-            })
+            # _validate_yaml(args.hint_chain_config, f"{script_dir}/schema/hint-graph-schema.json")
+            # hint_chain_config: HintGraphConfig = HintGraphConfig({
+            #     hint_chain_name: [HintGraphConfig.HintChainOptions(**datum) for datum in hint_chain_list]
+            #     for hint_chain_name, hint_chain_list in hint_chain_data.items()
+            # })
 
             for name, config in hint_chain_config.hint_chain.items():
-                dot = pygraphviz.AGraph(directed=True, rankdir=args.graph_rankdir, strict=False)
+                dot = pygraphviz.AGraph(directed=True, rankdir=graph_rankdir, strict=False)
                 self._hint_ids_in_graph = []
 
                 print(f"Creating hint chain {name}")
@@ -766,10 +811,10 @@ class HintGrapher():
                     for slot1, slot2 in pairwise(hint_chain_slot_ids):
                         head_slot_id: int | None = None
                         tail_slot_id: int | None = None
-                        if config.direction == HintChainConfig.Direction.FINDER:
+                        if config.direction == HintGraphConfig.Direction.FINDER:
                             head_slot_id = slot1
                             tail_slot_id = slot2
-                        elif config.direction == HintChainConfig.Direction.RECEIVER:
+                        elif config.direction == HintGraphConfig.Direction.RECEIVER:
                             head_slot_id = slot2
                             tail_slot_id = slot1
 
@@ -789,9 +834,9 @@ class HintGrapher():
                         last_slot_id: int = hint_chain_slot_ids[-1]
 
                         hints_to_search: list[HintProcessed] = []
-                        if config.direction == HintChainConfig.Direction.FINDER:
+                        if config.direction == HintGraphConfig.Direction.FINDER:
                             hints_to_search = hints_processed[last_slot_id].hints_to_find
-                        elif config.direction == HintChainConfig.Direction.RECEIVER:
+                        elif config.direction == HintGraphConfig.Direction.RECEIVER:
                             hints_to_search = hints_processed[last_slot_id].hints_to_receive
 
                         for hint in hints_to_search:

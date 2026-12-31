@@ -107,10 +107,11 @@
             "common_options": {
               "$ref": "#/$defs/common_options"
             }
-          }
+          },
+          "required": []
         }
       },
-      "oneOf": [
+      "anyOf": [
         { "required": ["hint_chains"] },
         { "required": ["hint_subgraphs"] },
         { "required": ["hint_graph"] }
