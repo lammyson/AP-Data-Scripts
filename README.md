@@ -52,10 +52,8 @@ source .venv/bin/activate # bash
 # Upgrade pip
 pip install --upgrade pip
 
-# Install python dependencies. Use the file that matches your OS
-pip install -r requirements_linux.txt
-pip install -r requirements_windows.txt
-pip install -r requirements_macos.txt
+# Install python dependencies
+pip install -r requirements.txt
 ```
 
 ### Every time you open a new terminal after the first time setup is complete
@@ -65,7 +63,7 @@ source .venv/bin/activate # bash
 ```
 
 # Scripts
-TODO - Generate a personal async and get some examples. Mainly want screenshots of the hint graphs (full graph and a single hint chain) and possibly parsing of the server file
+TODO - Generate a personal async and get some examples. Mainly want screenshots of the hint graphs (full graph and a single hint chain)
 
 ## [`get_room_data.py`](get_room_data.py)
 Downloads data from an Archipelago webhost that implements the [Webhost API](https://github.com/ArchipelagoMW/Archipelago/blob/main/docs/webhost%20api.md). Required by some of the scripts below
@@ -88,6 +86,26 @@ Depends on [`get_room_data.py`](#get_room_datapy)
 
 ## [`parse_server_file.py`](parse_server_file.py)
 Parses the `*.archipelago` file that's part of a multiworld generation's output and outputs a bunch of data from that file
+
+Example output:
+```bash
+python parse_server_file.py -f AP_33737960779764122074.zip --output-csv-all
+Loaded file=AP_33737960779764122074.archipelago inside archive=AP_33737960779764122074.zip
+
+Quick summary:
+        Generated on version 0.6.8
+        Number of players=13
+        Number of locations=9071
+        Number of spheres=15
+        Number of start_inventory=102
+        Number of start_hints=70
+
+Wrote summary table to AP_33737960779764122074_summary.csv
+Wrote detailed start hints table to AP_33737960779764122074_start_hints.csv
+Wrote detailed start inventory table to AP_33737960779764122074_start_inventory.csv
+Wrote spheres summary table to AP_33737960779764122074_spheres_summary.csv
+Wrote detailed spheres table to AP_33737960779764122074_spheres_detailed.csv
+```
 
 ## [`add_random_priority_locations.py`](add_random_priority_locations.py)
 Modifies a player yaml to add a random amount of priority locations. Adds a block like the following to the end of the yaml file

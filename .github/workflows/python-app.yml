@@ -10,7 +10,7 @@ on:
     paths:
       - .flake8
       - .github/workflows/python-app.yml
-      - requirements*.txt
+      - requirements.txt
       - '**/*.py'
   pull_request:
     branches:
@@ -18,7 +18,7 @@ on:
     paths:
       - .flake8
       - .github/workflows/python-app.yml
-      - requirements*.txt
+      - requirements.txt
       - '**/*.py'
   workflow_dispatch:
 
@@ -42,7 +42,7 @@ jobs:
         sudo apt -y install build-essential graphviz libgraphviz-dev libgvplugin-neato-layout-dev libgvplugin-gd-dev libgvplugin-pango-dev
         python -m pip install --upgrade pip
         pip install flake8
-        pip install -r requirements_linux.txt
+        pip install -r requirements.txt
     - name: Lint with flake8
       run: |
         # stop the build if there are Python syntax errors or undefined names
@@ -64,7 +64,7 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install flake8
-        pip install -r requirements_windows.txt
+        pip install -r requirements.txt
     - name: Lint with flake8
       run: |
         # stop the build if there are Python syntax errors or undefined names
@@ -86,7 +86,7 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install flake8
-        pip install -r requirements_macos.txt
+        pip install -r requirements.txt
     - name: Lint with flake8
       run: |
         # stop the build if there are Python syntax errors or undefined names
