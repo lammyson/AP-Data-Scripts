@@ -39,8 +39,10 @@ flowchart TD;
 # Clone this repository with submodules (you can use whatever git/github client you want to do this)
 git clone https://github.com/lammyson/AP-Data-Scripts.git --recurse-submodules
 
+# Note: This may not be needed anymore. Leaving this here just in case it's needed
+#
 # Linux only. Look up your specific package manager if you don't use apt
-sudo apt install build-essential graphviz libgraphviz-dev libgvplugin-neato-layout-dev libgvplugin-gd-dev libgvplugin-pango-dev
+# sudo apt install build-essential graphviz libgraphviz-dev libgvplugin-neato-layout-dev libgvplugin-gd-dev libgvplugin-pango-dev
 
 # Create a python virtual environment
 python -m venv .venv
