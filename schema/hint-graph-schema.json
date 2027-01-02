@@ -8,7 +8,7 @@
       "type": "object",
       "properties": {
         "highlight_slots": {
-          "description": "List of slot names to highlight",
+          "description": "List of slot names to highlight in the graph",
           "type": "array",
           "items": {
             "description": "Slot name",
@@ -80,7 +80,7 @@
           "items": {
             "properties": {
               "hint_subgraph_slot": {
-                "description": "List of slots for this hint chain",
+                "description": "Slot name of the slot the hint subgraph will be centered around",
                 "type": "string"
               },
               "finder_depth": {

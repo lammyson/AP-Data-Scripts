@@ -1,17 +1,53 @@
 # yaml-language-server: $schema=../schema/hint-graph-schema.json
 
-# Hint chain configuration
+# Hint graph configuration
 #
-# Each top level section defines one of
+# Each top level section defines one or more of
 # - Multiple hint chains that will be put onto the same graph
 # - Multiple hint subgraphs that will be put onto the same graph
 # - The entire room's hint graph
 #
 # The name of each top level section will be used as the output filename
+hint_graph_example:
+  # Displays all hints in the room
+  hint_graph:
+      # Common options for a hint chain/subgraph/graph
+      common_options:
+        # List of slot names to highlight in the graph
+        highlight_slots: []
+        # Show entrance info in the hint graph. Warning: Setting this to true can add a lot of bloat to the hint graph
+        show_entrances: false
+        # Show found hints. Warning: Setting this to true can add a lot of bloat to the hint graph
+        show_found_hints: false
+        # Show goaled slots. Defaults to false
+        show_goaled_slots: false
+        # Merge hints between the same slots into a single edge. Warning: Setting this false can add a lot of bloat to the hint graph
+        merge_hints: true
+hint_subgraph_example:
+  # List of hint subgraphs
+  hint_subgraphs:
+      # Slot name of the slot the hint subgraph will be centered around
+    - hint_subgraph_slot: Player1
+      # Sets how deep in the hint subgraph to display for slots that depend on hint_subgraph_slot
+      finder_depth: 1
+      # Sets how deep in the hint subgraph to display for slots that hint_subgraph_slot depends on
+      receiver_depth: 1
+      # Common options for a hint chain/subgraph/graph
+      common_options:
+        # List of slot names to highlight in the graph
+        highlight_slots: []
+        # Show entrance info in the hint graph. Warning: Setting this to true can add a lot of bloat to the hint graph
+        show_entrances: false
+        # Show found hints. Warning: Setting this to true can add a lot of bloat to the hint graph
+        show_found_hints: false
+        # Show goaled slots. Defaults to false
+        show_goaled_slots: false
+        # Merge hints between the same slots into a single edge. Warning: Setting this false can add a lot of bloat to the hint graph
+        merge_hints: true
 hint_chain_example:
-  # List of hint chain
+  # List of hint chains
   hint_chains:
-    # List of slots for this hint chain
+      # List of slots for this hint chain
     - hint_chain_slots:
         - Player1
       # Direction of the `hint_chain` from top to bottom
@@ -20,108 +56,95 @@ hint_chain_example:
       direction: finder
       # Show all hints connected to the last slot in `hint_chain` using the specified `direction`
       search_last_slot: true
+      # Common options for a hint chain/subgraph/graph
       common_options:
+        # List of slot names to highlight in the graph
         highlight_slots:
           - Player1
           - Player2
+        # Show entrance info in the hint graph. Warning: Setting this to true can add a lot of bloat to the hint graph
         show_entrances: false
+        # Show found hints. Warning: Setting this to true can add a lot of bloat to the hint graph
         show_found_hints: false
+        # Show goaled slots. Defaults to false
         show_goaled_slots: false
+        # Merge hints between the same slots into a single edge. Warning: Setting this false can add a lot of bloat to the hint graph
         merge_hints: true
-hint_subgraph_example:
-  hint_subgraphs:
-    - hint_subgraph_slot: Player2
-      finder_depth: 1
-      receiver_depth: 1
-      common_options:
-        highlight_slots:
-          - Player1
-          - Player2
-        show_entrances: false
-        show_found_hints: false
-        show_goaled_slots: false
-        merge_hints: true
-hint_graph_example:
+
+# This section contains minimal examples to copy/paste into your own yaml file
+minimal_examples_for_copy_paste:
   hint_graph:
     common_options:
-      highlight_slots:
-        - Player1
-        - Player2
+      highlight_slots: []
       show_entrances: false
       show_found_hints: false
       show_goaled_slots: false
       merge_hints: true
+  hint_subgraphs:
+    - hint_subgraph_slot: Player1
+      finder_depth: 1
+      receiver_depth: 1
+      common_options:
+        highlight_slots: []
+        show_entrances: false
+        show_found_hints: false
+        show_goaled_slots: false
+        merge_hints: true
+  hint_chains:
+    - hint_chain_slots:
+        - Player1
+      direction: receiver
+      search_last_slot: true
+      common_options:
+        highlight_slots: []
+        show_entrances: false
+        show_found_hints: false
+        show_goaled_slots: false
+        merge_hints: true
 
-# Hint chain configuration
-#
-# Each top level section defines multiple hint chains that will be put onto the same graph.
-# The name of each top level section will be used as the output filename
-# minimal_example_for_copy_paste:
-#     # List of slots for this hint chain
-#   - hint_chain_slots:
-#       - Player9
-#     # Direction of the `hint_chain` from top to bottom
-#     # `finder` - The 1st slot is finding a hint for the 2nd slot, 2nd slot is finding a hint for the 3rd slot, etc
-#     # `receiver` - The 1st slot is receiving a hint from the 2nd slot, 2nd slot is receiving a hint from the 3rd slot, etc
-#     direction: finder
-#     # Show all hints connected to the last slot in `hint_chain` using the specified `direction`
-#     search_last_slot: true
-
-# Hint chain configuration
-#
-# Each top level section defines multiple hint chains that will be put onto the same graph.
-# The name of each top level section will be used as the output filename
-#
-# Output filename will be `<data_folder>/Player1_hint_chain.<ext>`
+# This section shows what a potential hint chain configuration could look like
 #
 # This will display the following hint chain
 # `all hints Player3 is receiving → Player3 → Player2 → Player1 → all hints Player1 is finding`
-# Player1_hint_chain:
+Player1_hint_chain_example:
+  hint_chains:
+    # This will display Player3 → Player2 → Player1 along with all slots/hints that Player3 is receiving
+    - hint_chain_slots:
+        - Player1
+        - Player2
+        - Player3
+      direction: receiver
+      search_last_slot: true
 
-#     # List of slots for this hint chain
-#     #
-#     # This will display Player3 → Player2 → Player1 along with all slots/hints that Player3 is receiving
-#   - hint_chain_slots:
-#       - Player1
-#       - Player2
-#       - Player3
-
-#     # Direction of the `hint_chain` from top to bottom. Valid values are `finder` and `receiver`
-#     # `finder` - The 1st slot is finding a hint for the 2nd slot, 2nd slot is finding a hint for the 3rd slot, etc
-#     # `receiver` - The 1st slot is receiving a hint from the 2nd slot, 2nd slot is receiving a hint from the 3rd slot, etc
-#     direction: receiver
-
-#     # Show all hints connected to the last slot in `hint_chain` using the specified `direction`.
-#     # This is useful when searching out a hint chain
-#     search_last_slot: true
-
-#   # This will display all hints Player1 is finding, including for itself
-#   - hint_chain_slots:
-#       - Player1
-#     direction: finder
-#     search_last_slot: true
+    # This will display all hints Player1 is finding, including for itself
+    - hint_chain_slots:
+        - Player1
+      direction: finder
+      search_last_slot: true
 
 # This will display the following hint chain
 # `Player5 → Player4`
-# Player4_hint_chain:
-#   - hint_chain_slots:
-#       - Player4
-#       - Player5
-#     direction: receiver
-#     search_last_slot: false
+Player4_hint_chain_example:
+  hint_chains:
+    - hint_chain_slots:
+        - Player4
+        - Player5
+      direction: receiver
+      search_last_slot: false
 
 # This will display the following hint chain
 #                                     `Player7` ↘
 #                                               `Player6`
 # `all hints Player8 is receiving` -> `Player8` ↗
-# Player6_hint_chain:
-#   - hint_chain_slots:
-#       - Player6
-#       - Player7
-#     direction: receiver
-#     search_last_slot: false
-#   - hint_chain_slots:
-#       - Player6
-#       - Player8
-#     direction: receiver
-#     search_last_slot: true
+Player6_hint_chain_example:
+  hint_chains:
+    - hint_chain_slots:
+        - Player6
+        - Player7
+      direction: receiver
+      search_last_slot: false
+    - hint_chain_slots:
+        - Player6
+        - Player8
+      direction: receiver
+      search_last_slot: true
