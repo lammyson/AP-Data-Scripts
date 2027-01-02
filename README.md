@@ -71,9 +71,10 @@ TODO - Generate a personal async and get some examples. Mainly want screenshots 
 Downloads data from an Archipelago webhost that implements the [Webhost API](https://github.com/ArchipelagoMW/Archipelago/blob/main/docs/webhost%20api.md). Required by some of the scripts below
 
 ## [`create_hint_graph.py`](create_hint_graph.py)
-Creates a hint graph of a room's hints. Graphs all unfound progression hints from all non-goaled slots by default. Can also do the following:
+Creates a hint graph of a room's hints. Graphs unfound progression hints from non-goaled slots by default. Can produce the following types of graphs:
+- Create a graph of all the room's hints
 - Create a subgraph of the room's hints centered around a certain slot and going up to a certain depth in either or both directions
-- Create a hint chain. See [`examples/hint-chain-config.yaml`](examples/hint-chain-config.yaml) for more details
+- Create a hint chain. See [`examples/hint-graph-config.yaml`](examples/hint-graph-config.yaml) for more details
 
 ### Disclaimers
 - Hint chains can be misleading since it depends on players hinting in the first place
